@@ -456,19 +456,102 @@ Wel_sd<-sd(metadata_wet$elevation)
 (5100-Wel_mean)/Wel_sd
 
 ### Richness ----
-#wet season richness, poisson model bc not overdispersed
+
+#wet season richness
 m_wet_rich<- lmer(Observed~treatment*soilAge+elevation_sc*treatment+(1|latrine_trt_month)+(1|latrine), data=metadata_wet)
 summary(m_wet_rich)
 Anova(m_wet_rich, type='III')
 qqnorm(residuals(m_wet_rich))
 emmeans(m_wet_rich, pairwise~treatment*soilAge)
 
-#use exp to backtransform bc on log scale
-#the coefficients work exactly how we'd expect. at low elevations, controls are move diverse but than
-# at higher elevations, latrines are more diverse. I calculated this by doing the math first and then
-# exp() of the final answer. I added treatment and soil age terms as necessary and then for elevation you multiply
-# the coefficient times the scale(elevation) value (ex. -.34408*1.89) and if it's latrines you do that AND
-# the latrine:elevation coefficient times the scale(elevation) value (ex -.34408*1.89 + .25140*1.89)
+# model comparison
+
+#treatment only: 
+m_wet_rich_trt <- lmer(
+  Observed ~ treatment +
+    (1 | latrine_trt_month) + (1 | latrine),
+  data = metadata_wet
+)
+
+#treatment and soil age: 
+m_wet_rich_soilAge <- lmer(
+  Observed ~ treatment + soilAge +
+    (1 | latrine_trt_month) + (1 | latrine),
+  data = metadata_wet,
+)
+
+#additive treatment, soil age, elevation: 
+m_wet_rich_elev <- lmer(
+  Observed ~ treatment + soilAge + elevation_sc +
+    (1 | latrine_trt_month) + (1 | latrine),
+  data = metadata_wet,
+  REML = FALSE
+)
+
+#treatment x soil age interaction 
+m_wet_rich_soilAge_int <- lmer(
+  Observed ~ treatment * soilAge + elevation_sc +
+    (1 | latrine_trt_month) + (1 | latrine),
+  data = metadata_wet,
+  REML = FALSE
+)
+
+# compare models: 
+anova(
+  m_wet_rich_trt,
+  m_wet_rich_soilAge,
+  m_wet_rich_elev,
+  m_wet_rich_soilAge_int,
+  m_wet_rich
+)
+
+
+# for manuscript: separate LIA W, RGM W, elevation for RGM only -----------
+
+#LIA
+
+metadata_wet_LIA <- metadata_wet %>% 
+  filter(`soilAge`=='lia')
+
+m_wet_rich_LIA <- lmer(Observed ~ treatment + (1|latrine_trt_month) + (1|latrine), data=metadata_wet_LIA)
+summary(m_wet_rich_LIA)
+Anova(m_wet_rich_LIA)
+
+# post-hoc: 
+emm_LIA <- emmeans(m_wet_rich_LIA, pairwise ~ treatment)
+emm_LIA
+
+# model comparison: 
+m_wet_rich_LIA_null <- lmer(Observed ~ 1 + (1|latrine_trt_month) + (1|latrine), data=metadata_wet_LIA)
+anova(m_wet_rich_LIA, m_wet_rich_LIA_null)
+
+#RGM
+
+metadata_wet_RGM <- metadata_wet %>% 
+  filter(`soilAge`=='rgm')
+
+m_wet_rich_RGM <- lmer(Observed ~ treatment*elevation_sc + (1|latrine_trt_month) + (1|latrine), data=metadata_wet_RGM)
+summary(m_wet_rich_RGM)
+Anova(m_wet_rich_RGM)
+
+emm_RGM <- emmeans(m_wet_rich_RGM, pairwise ~ treatment)
+emm_RGM
+
+
+# for elevation
+emm_RGM_elev <- emmeans(m_wet_rich_RGM, pairwise ~ treatment * elevation_sc,
+        at = list(elevation_sc = c(-1, 1)))
+emm_RGM_elev
+emtrends(m_wet_rich_RGM, 
+         pairwise ~ treatment, 
+         var = "elevation_sc")
+
+# model comparison: 
+m_wet_rich_RGM_null <- lmer(Observed ~ treatment + (1|latrine_trt_month) + (1|latrine), data=metadata_wet_RGM)
+anova(m_wet_rich_RGM, m_wet_rich_RGM_null)
+
+
+
 
 #do LIA to see if treatment is significant
 wet_richLIA<- lmer(Observed~treatment*elevation_sc+(1|latrine_trt_month)+(1|latrine), data=metalia2)
@@ -540,10 +623,19 @@ Anova(m_wet_vrai_both, type='III')
 #current working model - no double cameras 
 critter_wet_split2 <- critter_wet_split %>%
   filter(!latrine %in% c("L81-1", "L81-2"))
+
+# null model 
+m_wet_vrai_both2_null <- lmer(Observed ~ Vicuna.RAI + (1 | latrine),
+                         data = critter_wet_split2)
+summary(m_wet_vrai_both2_null)
+Anova(m_wet_vrai_both2_null, type='III')
+
 m_wet_vrai_both2 <- lmer(Observed ~ Vicuna.RAI * elev_group + (1 | latrine),
                         data = critter_wet_split2)
 summary(m_wet_vrai_both2)
 Anova(m_wet_vrai_both2, type='III')
+# model comparison 
+anova(m_wet_vrai_both2_null, m_wet_vrai_both2)
 
 
 #variance among replicates 
@@ -910,6 +1002,25 @@ m_dry_rich<- lmer(Observed~treatment*elevation_sc+(1|latrine_trt_month)+(1|latri
 summary(m_dry_rich)
 Anova(m_dry_rich, type='III')
 qqnorm(residuals(m_dry_rich))
+
+# post hoc emmeans
+
+emm_RGMD <- emmeans(m_dry_rich, pairwise ~ treatment)
+emm_RGMD
+
+
+# for elevation
+emm_RGMD_elev <- emmeans(m_dry_rich, pairwise ~ treatment * elevation_sc,
+                        at = list(elevation_sc = c(-1, 1)))
+emm_RGMD_elev
+emtrends(m_wet_rich_RGM, 
+         pairwise ~ treatment, 
+         var = "elevation_sc")
+
+
+m_dry_rich_null <- lmer(Observed ~ treatment + (1|latrine_trt_month) + (1|latrine), data=metaDryRGM_both)
+anova(m_dry_rich, m_dry_rich_null)
+
 
 #chronosequence model
 m_dry_rich_chrono<- lmer(Observed~treatment*class+(1|latrine_trt_month)+(1|latrine), data=metaDryRGM_both)
@@ -1599,6 +1710,39 @@ simper_chronoDRGM_top10 <- simper_taxa_chronoDRGMsig %>%
 
 write.csv(simper_chronoDRGM_top10, "16s_simper_chronDRGM_top10all.csv", row.names = FALSE)
 
+# To export with sequences: 
+# Read representative sequences
+rep_seqs <- read_qza("Jan25_rep-seqs.qza")$data
+
+seq_df <- data.frame(
+  SequenceID = names(rep_seqs),
+  Sequence = as.character(rep_seqs),
+  stringsAsFactors = FALSE
+)
+
+# Map wet ASV labels to original hash IDs
+asv_mapping <- data.frame(
+  ASV = taxa_names(filt_dryRGM2),
+  SequenceID = taxa_names(filt_rare_phy_16s),
+  stringsAsFactors = FALSE
+)
+
+# Extract taxonomy
+tax_df <- as.data.frame(tax_table(filt_dryRGM2)) %>%
+  tibble::rownames_to_column("ASV")
+
+# Join SIMPER results, taxonomy, sequences
+chronoDRGM_top10_blast_16s <- simper_chronoDRGM_top10 %>%
+  dplyr::left_join(tax_df, by = "ASV") %>%
+  dplyr::left_join(asv_mapping, by = "ASV") %>%
+  dplyr::left_join(seq_df, by = "SequenceID")
+
+# 7. Export
+write.csv(
+  chronoDRGM_top10_blast_16s,
+  "chronoW_top10_blast_16s_TOP10_OVERALL.csv"
+)
+
 
 #subset by treatment
 
@@ -1635,11 +1779,29 @@ simper_taxa_chronoWsig_lats <- sig_asvs_chronoW_lats %>%
 
 #grab top 10 only 
 simper_chronoW_top10_lats <- simper_taxa_chronoWsig_lats %>%
-  group_by(Comparison) %>%
+  group_by(ASV) %>%
+  slice_max(
+    order_by = average,
+    n = 1,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
   arrange(desc(average)) %>%
-  slice_head(n = 10) %>%
-  ungroup()
+  slice_head(n = 10)
 write.csv(simper_chronoW_top10_lats, "16ssimper_chronoW_top10_lats.csv", row.names = FALSE)
+
+simper_chronoDRGM_top10 <- simper_taxa_chronoDRGMsig %>%
+  group_by(ASV) %>%
+  slice_max(
+    order_by = average,
+    n = 1,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
+  arrange(desc(average)) %>%
+  slice_head(n = 10)
+
+
 
 #controls 
 asvs_wet_cont <- as.data.frame(otu_table(filt_rare_wet2_cont)) #ASVs
@@ -1671,13 +1833,54 @@ taxachronoW_cont <- as.data.frame(tax_table(filt_rare_wet2_cont)) %>%
   tibble::rownames_to_column("ASV")
 simper_taxa_chronoWsig_cont <- sig_asvs_chronoW_cont %>%
   left_join(taxachronoW_cont, by = c("ASV" = "ASV"))
+
 #grab top 10 only 
 simper_chronoW_top10_cont <- simper_taxa_chronoWsig_cont %>%
-  group_by(Comparison) %>%
+  group_by(ASV) %>%
+  slice_max(
+    order_by = average,
+    n = 1,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
   arrange(desc(average)) %>%
-  slice_head(n = 10) %>%
-  ungroup()
+  slice_head(n = 10)
+
 write.csv(simper_chronoW_top10_cont, "16s_simper_chronoW_top10_cont.csv", row.names = FALSE)
+
+# To export with sequences: 
+# Read representative sequences
+rep_seqs <- read_qza("Jan25_rep-seqs.qza")$data
+
+seq_df <- data.frame(
+  SequenceID = names(rep_seqs),
+  Sequence = as.character(rep_seqs),
+  stringsAsFactors = FALSE
+)
+
+# Map wet ASV labels to original hash IDs
+asv_mapping <- data.frame(
+  ASV = taxa_names(filt_rare_wet2_cont),
+  SequenceID = taxa_names(filt_rare_phy_16s),
+  stringsAsFactors = FALSE
+)
+
+# Extract taxonomy
+tax_df <- as.data.frame(tax_table(filt_rare_wet2_cont)) %>%
+  tibble::rownames_to_column("ASV")
+
+# Join SIMPER results, taxonomy, sequences
+chronoW_controls_top10_blast_16s <- simper_chronoW_top10_cont %>%
+  dplyr::left_join(tax_df, by = "ASV") %>%
+  dplyr::left_join(asv_mapping, by = "ASV") %>%
+  dplyr::left_join(seq_df, by = "SequenceID")
+
+# 7. Export
+write.csv(
+  chronoW_controls_top10_blast_16s,
+  "chronoW_top10_REFERENCES_blast_16s_TOP10_OVERALL.csv"
+)
+
 
 
 # Indicator Taxa----
@@ -2478,7 +2681,7 @@ RGM2_phy_ASV<- filt_rare_rep2%>%
 #order samples
 sampR<- sample_data(RGM2_phy_ASV) #pull out data from phyloseq
 
-metadata_RGM2<-metadata_RGM2[order(match(metadata_RGM2$`#SampleID`, row.names(sampR))), ]
+metadata_RGM2<-metadata_RGM2[order(match(metadata_RGM2$`SampleID`, row.names(sampR))), ]
 
 #make season a factor
 rgm2_sampdata<- sample_data(RGM2_phy_ASV)
@@ -3041,6 +3244,7 @@ fibro_flavo_pedobac <- target_taxa %>%
   left_join(seq_df, by = "ASV")
 
 write.csv(fibro_flavo_pedobac, "fibro_flavo_pedobac_BLAST.csv")
+
 
 
 

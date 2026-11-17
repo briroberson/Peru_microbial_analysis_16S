@@ -280,25 +280,29 @@ ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) +
   scale_color_manual(
     values = c(
       "Low elevation" = "#5D978E",
-      "High elevation" =  "#FFA07A" ),
-    guide = "none") +
+      "High elevation" = "#FFA07A"
+    ),
+    name = "Elevation group"
+  ) +
   scale_fill_manual(
     values = c(
       "Low elevation" = "#5D978E",
-      "High elevation" =  "#FFA07A" ),
-    guide = "none" ) +
-  facet_wrap(~elev_group) +
+      "High elevation" = "#FFA07A"
+    ),
+    guide = "none"
+  ) +
+  #facet_wrap(~elev_group) +
   labs(
     tag = "(a)",
     x = "RAI",
     y = "Prokaryote richness") +
-  geom_text(
-    data = crit_slopes_df,
-    aes(x = -Inf, y = Inf, label = label),
-    hjust = -0.1, vjust = 1.5,
-    inherit.aes = FALSE,
-    fontface = "bold", size = 5
-  ) +
+  #geom_text(
+   # data = crit_slopes_df,
+  #  aes(x = -Inf, y = Inf, label = label),
+  #  hjust = -0.1, vjust = 1.5,
+  #  inherit.aes = FALSE,
+  #  fontface = "bold", size = 5
+  #) +
   theme_bw() +
   theme(strip.text = element_text(face = "bold", size = 16), 
         legend.title = element_text(size = 14, face = "bold"), 
@@ -311,7 +315,7 @@ ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) +
         plot.margin = unit(c(0.1,0.1,0,0.1),"cm")) + 
   theme(
     plot.tag = element_text(face = "bold", size = 18),
-    plot.tag.position = c(0.02, 0.99)) 
+    plot.tag.position = c(0.015, 0.98)) 
 #export 1000 x 600
 
 
