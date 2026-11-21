@@ -576,14 +576,36 @@ lrtest(m_wet_richNB, m_wet_rich_nullS) #if p value is sig, then the regular mode
 m_wet_rich_nullI<- lmer(Observed~treatment*elevation_ref+soilAge+(1|latrine_trt_month)+(1|latrine), data=metadata_wet)
 lrtest(m_wet_richNB, m_wet_rich_nullI)
 
+
+
 #chronosequence model
 m_wet_rich_chrono<- lmer(Observed~treatment*class+(1|latrine_trt_month)+(1|latrine), data=metadata_wet)
 summary(m_wet_rich_chrono)
 Anova(m_wet_rich_chrono, type='III')
+
 export<-emmeans(m_wet_rich_chrono, pairwise~treatment*class)
 write.csv(export$contrasts, "wetChronoRichnessPairwise.csv", row.names = FALSE)
-
 qqnorm(residuals(m_wet_rich_chrono))
+
+#chronosequence post-hoc: 
+# 1) lat vs ref within each class. need to specify same holm for all 
+emm_treatment <- emmeans(m_wet_rich_chrono, ~ treatment | class)
+treatment_comparisons <- pairs(emm_treatment) %>%
+  summary(adjust = "holm", by = NULL)
+emm_treatment
+treatment_comparisons
+# 2) Latrines across classes 
+emmeans(m_wet_rich_chrono, 
+        pairwise ~ class | treatment,
+        at = list(treatment = "latrine"),
+        adjust = "holm")
+# 3) References across classes 
+emmeans(m_wet_rich_chrono, 
+        pairwise ~ class | treatment,
+        at = list(treatment = "control"),
+        adjust = "holm")
+
+
 
 #vicuna RAI
 m_wet_vrai<- lmer(Observed~Vicuna.RAI*elevation_sc+(1|latrine_trt_month), data=critter_wet)
@@ -1031,6 +1053,26 @@ qqnorm(residuals(m_dry_rich_chrono))
 
 write.csv(export$contrasts, "dryChronoRichnessPairwise.csv", row.names = FALSE)
 
+# chronosequence post-hoc: 
+# 1) lat vs ref within each class. need to specify same holm for all 
+emm_treatment <- emmeans(m_dry_rich_chrono, ~ treatment | class)
+treatment_comparisons <- pairs(emm_treatment) %>%
+  summary(adjust = "holm", by = NULL)
+emm_treatment
+treatment_comparisons
+# 2) Latrines across classes 
+emmeans(m_dry_rich_chrono, 
+        pairwise ~ class | treatment,
+        at = list(treatment = "latrine"),
+        adjust = "holm")
+# 3) References across classes 
+emmeans(m_dry_rich_chrono, 
+        pairwise ~ class | treatment,
+        at = list(treatment = "control"),
+        adjust = "holm")
+
+
+
 #vicuna RAI
 m_dry_vrai_rich<- lmer(Observed~Vicuna.RAI*elevation_sc+(1|latrine_trt_month), data=critter_dry)
 summary(m_dry_vrai_rich)
@@ -1311,6 +1353,66 @@ adonis2(distance(filt_rare_wet2, method='wunifrac')~treatment*class, data=metada
 exports<-permanova_pairwise(distance(filt_rare_wet2, method='wunifrac'), grp=metadata_wet2$trt_class, padj='holm')
 write.csv(exports, "wetChronoPairwisePermanova.csv", row.names = FALSE)
 
+# separate post-hocs, apply same holm to all 
+dist_wet <- as.matrix(
+  distance(filt_rare_wet2, method = "wunifrac")
+)
+# 1) lat vs ref within each class
+pairwise_treatment <- lapply(levels(metadata_wet2$class), function(x) {
+  
+  metadata_sub <- metadata_wet2 %>%
+    filter(class == x)
+  
+  ids <- metadata_sub$SampleID
+  
+  distance_sub <- as.dist(dist_wet[ids, ids])
+  
+  permanova_pairwise(
+    distance_sub,
+    grp = metadata_sub$treatment,
+    padj = "holm"
+  )
+})
+names(pairwise_treatment) <- levels(metadata_wet2$class)
+pairwise_treatment_all <- bind_rows(pairwise_treatment, .id = "class")
+pairwise_treatment_all <- pairwise_treatment_all %>%
+  mutate(p.adj = p.adjust(pval, method = "holm"))
+pairwise_treatment_all
+
+# 2) latrines across classes 
+metadata_latrine <- metadata_wet2 %>%
+  filter(treatment == "latrine")
+
+ids_latrine <- metadata_latrine$SampleID
+
+distance_latrine <- as.dist(
+  dist_wet[ids_latrine, ids_latrine]
+)
+
+pairwise_latrine <- permanova_pairwise(
+  distance_latrine,
+  grp = metadata_latrine$class,
+  padj = "holm"
+)
+pairwise_latrine
+
+# 3) References across classes
+metadata_control <- metadata_wet2 %>%
+  filter(treatment == "control")
+
+ids_control <- metadata_control$SampleID
+
+distance_control <- as.dist(
+  dist_wet[ids_control, ids_control]
+)
+
+pairwise_control <- permanova_pairwise(
+  distance_control,
+  grp = metadata_control$class,
+  padj = "holm"
+)
+pairwise_control
+
 #subset by treatment 
 
 #latrines 
@@ -1384,6 +1486,74 @@ adonis2(distance(filt_dryRGM2, method='wunifrac')~treatment*class, data=metaDryR
 exports<-permanova_pairwise(distance(filt_dryRGM2, method='wunifrac'), grp=metaDryRGM2$trt_class, padj='holm')
 write.csv(exports, "dryChronoPairwisePermanova.csv", row.names = FALSE)
 
+
+# Post - hoc separate contrasts 
+metaDryRGM2$class <- droplevels(metaDryRGM2$class)
+dist_dry <- as.matrix(
+  distance(filt_dryRGM2, method = "wunifrac")
+)
+
+# 1) latrine vs. control within each class
+
+pairwise_treatment_dry <- lapply(levels(metaDryRGM2$class), function(x) {
+  
+  metadata_sub <- metaDryRGM2 %>%
+    filter(class == x)
+  
+  ids <- metadata_sub$SampleID
+  
+  distance_sub <- as.dist(dist_dry[ids, ids])
+  
+  permanova_pairwise(
+    distance_sub,
+    grp = metadata_sub$treatment,
+    padj = "holm"
+  )
+})
+
+names(pairwise_treatment_dry) <- levels(metaDryRGM2$class)
+
+pairwise_treatment_dry
+
+
+# 2) Latrines across classes
+
+metadata_latrine_dry <- metaDryRGM2 %>%
+  filter(treatment == "latrine")
+
+ids_latrine_dry <- metadata_latrine_dry$SampleID
+
+distance_latrine_dry <- as.dist(
+  dist_dry[ids_latrine_dry, ids_latrine_dry]
+)
+
+pairwise_latrine_dry <- permanova_pairwise(
+  distance_latrine_dry,
+  grp = metadata_latrine_dry$class,
+  padj = "holm"
+)
+
+pairwise_latrine_dry
+
+
+# 3) References across classes
+
+metadata_control_dry <- metaDryRGM2 %>%
+  filter(treatment == "control")
+
+ids_control_dry <- metadata_control_dry$SampleID
+
+distance_control_dry <- as.dist(
+  dist_dry[ids_control_dry, ids_control_dry]
+)
+
+pairwise_control_dry <- permanova_pairwise(
+  distance_control_dry,
+  grp = metadata_control_dry$class,
+  padj = "holm"
+)
+
+pairwise_control_dry
 
 
 # Homogeneity of dispersions----
@@ -1643,7 +1813,7 @@ simper_chronoW_top10 <- simper_taxa_chronoWsig %>%
   slice_head(n = 10)
 
 saveRDS(simper_chronoW_top10, file = "16s_simper_chronoW_top10all.rds")
-simper_chronoW_top5 <- readRDS("16s_simper_chronoW_top5.rds")
+simper_chronoW_top10 <- readRDS("16s_simper_chronoW_top10all.rds")
 
 write.csv(simper_chronoW_top10, "simper_chronoW_top10.csv", row.names = FALSE)
 

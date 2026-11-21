@@ -32,15 +32,15 @@ library(ggtext)
 # of 4c & 4d to get the metadata files 
 
 # Note: this uses both replicates (three in some RGM cases)
-#Wet subset Richness----
-wetrichel<-ggplot(metadata_wet, aes(x=elevation, y=Observed, color=treatment))+
+#Wet subset Richness RGM only----
+wetrichel<-ggplot(metadata_wet_RGM, aes(x=elevation, y=Observed, color=treatment))+
   geom_point()+
   geom_smooth(method='lm')+
-  scale_color_manual(values=c('cyan3','purple3'))+
+  scale_color_manual(values=c("#4DD7CE","#9C6EB0"))+
   labs(title='Wet Richness', tag = "(a)", x = "Elevation", y = "Prokaryote richness", color = "Substrate type")+
   ggtitle("16s") +
   scale_color_manual(
-    values = c(control = "cyan3", latrine = "purple3"),
+    values = c(control = "#4DD7CE", latrine = "#9C6EB0"),
     labels = c(
       control = "Reference",
       latrine = "Latrine"
@@ -489,6 +489,15 @@ ggplot(metadata_wet, aes(class, Observed)) +
   facet_wrap(~treatment, nrow=1)
 
 #or grouped by class 
+
+#sample size label
+n_latrines <- metadata_wet2 %>%
+  filter(treatment == "latrine") %>%
+  group_by(class) %>%
+  summarise(n = n_distinct(latrine), .groups = "drop") %>%
+  mutate(class_label = paste0(class, "\n(n = ", n, ")"))
+
+
 wetrich_chrono_plot <- ggplot(metadata_wet2, aes(treatment, Observed)) +
   geom_boxplot(aes(fill=treatment)) + #adds boxplot
   geom_point(size = 3, aes(color=elevation), alpha = .7) + #adds the individual points
@@ -500,6 +509,13 @@ wetrich_chrono_plot <- ggplot(metadata_wet2, aes(treatment, Observed)) +
     latrine = "Latrine")) +
   labs(color = "Elevation") + 
   ggtitle("16s") + 
+  geom_text(
+    data = n_latrines,
+    aes(x = 1.5, y = Inf, label = paste0("n = ", n)),
+    inherit.aes = FALSE,
+    vjust = 2,
+    size = 5,  fontface = "bold"
+  ) + 
   theme_bw() +
   theme(strip.text = element_text(face = "bold", size = 16), 
         legend.title = element_text(size = 14, face = "bold"), 
@@ -520,7 +536,7 @@ wetrich_chrono_plot
 #combine with wet richness regression plot
 wetrichel + wetrich_chrono_plot
 
-#export 1800 x 800
+#export 1800 x 800 or 1800 x 600
 
 
 # only recent class for graphical abstract: 
@@ -716,6 +732,10 @@ class_labels <- c(
 #colors
 control_cols <- c("#9ACD32", "#4ACD66", "#59DAA2","#4DD7CE")
 latrine_cols <- c("#F7A7A0", "#D682BA","#C15BC7","#9C6EB0")
+
+control_cols <- c("#ffeb3b",  "springgreen2",  "dodgerblue", "#4DD7CE" )
+latrine_cols <- c("darkorange", "#FA555B","deeppink3","#9C6EB0")
+
 pcoa_cols2 <- c(
   "control_LIA"       = control_cols[1],
   "control_LIA-1931"  = control_cols[2],
@@ -763,7 +783,7 @@ wetbeta_chrono<-ggplot(metadata_wet2, aes(axis01, axis02)) +
     axis.text.y = element_text(size = 16),
     axis.title.x = element_text(size = 18, face = "bold",color = "black"),
     plot.margin = unit(c(0.1,0.1,0,0.1),"cm") ,
-    legend.position = "bottom",
+    legend.position = "right",
     legend.text = element_text(size = 14, face = "bold"),
     legend.title = element_text(size = 15, face = "bold"),
     legend.key.width = unit(0.4, "cm"),
@@ -778,12 +798,15 @@ wetbeta_chrono<-ggplot(metadata_wet2, aes(axis01, axis02)) +
       colour = "black",
       fill = "white" )) +
   guides(
-    colour = guide_legend(override.aes = list(size = 2.75)),
-    fill = guide_legend(ncol = 4, override.aes = list(alpha = 0.1))) + 
+    colour = guide_legend(
+      override.aes = list(size = 4.5, alpha = 1)
+    ),
+    fill = "none"
+  ) + 
   theme(
     plot.tag = element_text(face = "bold", size = 18),
     plot.tag.position = c(0.02, 0.98)) 
-wetbeta_chrono
+wetbeta_chrono #1200 x 600
 
 # Export figure taxa to BLAST
 
@@ -1358,8 +1381,60 @@ all_taxa <- sort(unique(c(
   Phy_relabRt$taxa)))
 cols <- setNames(colorRampPalette(brewer.pal(12, "Paired"))(length(all_taxa)), all_taxa)
 
+#original cols 
 base_cols <- c("#87CEEBFF", "#32CD32FF", "#BA55D3FF", "#F08080FF", "#4682B4FF", "#9ACD32FF", "#40E0D0FF", "#FF69B4FF", "#F0E68CFF", "#D2B48CFF", "#8FBC8BFF", "#6495EDFF", "#DDA0DDFF", "#5F9EA0FF", "#FFDAB9FF", "#FFA07AFF")
+
 cols <- setNames(colorRampPalette(base_cols)(length(all_taxa)), all_taxa)
+
+# higher contrast colors
+cols <- c("#93CAE0", "#55D45B", "#CE88E1", "violetred", "darkorange", "#ADcc5B", "#FC93C9", "#8CBBBC", "tomato", "#93B4F2", "springgreen2", "#DFB5E9", "#40E0D0FF", "#D6C0AA", "#87CEEBFF", "#FA555B", "#9C60FF", "#F0E68CFF", "#FE4CEB", "#5F9EA0FF", "#8C67A1","#F9935B", "#9E4C55", "#734CCf", "#B55BA3", "#558167", "#DA60FF", "#7CA4CB", "dodgerblue1", "#717988", "#E5BD4C", "#C7BDC7", "#FEA1ED","#4CA855","#BBA0FC", "#4C99F8", "#FF55CF", "#D0B9F7", "deeppink3", "chartreuse3", "#60D2AA", "#ffeb3b", "#EB5B91")
+               
+
+cols <- setNames(
+  c("#93CAE0", "#55D45B", "#CE88E1", "violetred", "darkorange",
+    "#ADcc5B", "#FC93C9", "#8CBBBC", "tomato", "#93B4F2",
+    "springgreen2", "#DFB5E9", "#40E0D0FF", "#D6C0AA",
+    "#87CEEBFF", "#FA555B", "#9C60FF", "#F0E68CFF",
+    "#FE4CEB", "#5F9EA0FF", "#8C67A1", "#F9935B",
+    "#9E4C55", "#734CCf", "#B55BA3", "#558167",
+    "#DA60FF", "#7CA4CB", "dodgerblue1", "#717988",
+    "#E5BD4C", "#C7BDC7", "#FEA1ED", "#4CA855",
+    "#BBA0FC", "#4C99F8", "#FF55CF", "#D0B9F7",
+    "deeppink3", "chartreuse3", "#60D2AA", "#ffeb3b",
+    "#EB5B91"),
+  all_taxa
+)
+
+
+#option 3 
+cols_raw <- Polychrome::createPalette(
+  43,
+  c("#87CEEBFF", "#32CD32FF", "#BA55D3FF", "#F08080FF",
+    "#4682B4FF", "#9ACD32FF", "#40E0D0FF", "#FF69B4FF",
+    "#F0E68CFF", "#D2B48CFF", "#8FBC8BFF", "#6495EDFF",
+    "#DDA0DDFF", "#5F9EA0FF", "#FFDAB9FF", "#FFA07AFF", 
+    ),
+  range = c(20, 70)
+)
+
+pastelize <- function(cols, amount = 0.20) {
+  rgb_mat <- grDevices::col2rgb(cols)
+  
+  pastel_mat <- rgb_mat + (255 - rgb_mat) * amount
+  
+  grDevices::rgb(
+    pastel_mat[1, ],
+    pastel_mat[2, ],
+    pastel_mat[3, ],
+    maxColorValue = 255
+  )
+}
+
+# Apply pastel effect
+cols <- setNames(
+  pastelize(cols_raw, amount = 0.30),
+  all_taxa
+)
 
 
 #list of taxa that were significant for differential abundance 
