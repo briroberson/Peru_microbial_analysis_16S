@@ -269,8 +269,8 @@ critter_wet_split2$elev_group <- factor(
 ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) + 
   geom_point(size = 3, aes(color = elevation)) + 
   scale_color_gradient(
-    low = "#4f8078",
-    high = "#db8a69" ,
+    low = "dodgerblue1",
+    high = "darkorange" ,
     name = "Elevation") +
   ggnewscale::new_scale_color() +
   geom_smooth(
@@ -279,15 +279,15 @@ ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) +
     alpha = 0.3 , linewidth = 1.5) +
   scale_color_manual(
     values = c(
-      "Low elevation" = "#5D978E",
-      "High elevation" = "#FFA07A"
+      "Low elevation" = "dodgerblue1",
+      "High elevation" = "darkorange"
     ),
     name = "Elevation group"
   ) +
   scale_fill_manual(
     values = c(
-      "Low elevation" = "#5D978E",
-      "High elevation" = "#FFA07A"
+      "Low elevation" = "dodgerblue1",
+      "High elevation" = "darkorange"
     ),
     guide = "none"
   ) +
@@ -296,13 +296,13 @@ ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) +
     tag = "(a)",
     x = "RAI",
     y = "Prokaryote richness") +
-  #geom_text(
-   # data = crit_slopes_df,
+  # geom_text(
+  #  data = crit_slopes_df,
   #  aes(x = -Inf, y = Inf, label = label),
   #  hjust = -0.1, vjust = 1.5,
-  #  inherit.aes = FALSE,
-  #  fontface = "bold", size = 5
-  #) +
+  # inherit.aes = FALSE,
+  # fontface = "bold", size = 5
+  # ) +
   theme_bw() +
   theme(strip.text = element_text(face = "bold", size = 16), 
         legend.title = element_text(size = 14, face = "bold"), 
@@ -315,7 +315,7 @@ ggplot(critter_wet_split2, aes(x = Vicuna.RAI, y = Observed)) +
         plot.margin = unit(c(0.1,0.1,0,0.1),"cm")) + 
   theme(
     plot.tag = element_text(face = "bold", size = 18),
-    plot.tag.position = c(0.015, 0.98)) 
+    plot.tag.position = c(0.011, 0.98)) 
 #export 1000 x 600
 
 
@@ -736,6 +736,9 @@ latrine_cols <- c("#F7A7A0", "#D682BA","#C15BC7","#9C6EB0")
 control_cols <- c("#ffeb3b",  "springgreen2",  "dodgerblue", "#4DD7CE" )
 latrine_cols <- c("darkorange", "#FA555B","deeppink3","#9C6EB0")
 
+control_cols <- c("#4CA855",  "springgreen2",  "dodgerblue", "#4DD7CE" )
+latrine_cols <- c("#ffeb3b", "darkorange","deeppink3","#9C6EB0")
+
 pcoa_cols2 <- c(
   "control_LIA"       = control_cols[1],
   "control_LIA-1931"  = control_cols[2],
@@ -752,7 +755,7 @@ var_exp <- round(100 * pcoaW$eig / sum(pcoaW$eig[pcoaW$eig > 0]), 1)
 
 wetbeta_chrono<-ggplot(metadata_wet2, aes(axis01, axis02)) +
   geom_polygon(data = micro.hullsW, 
-               aes(colour = trt_class, fill = trt_class), alpha = 0.4, linejoin = "round", show.legend = F) +
+               aes(colour = trt_class, fill = trt_class, linetype = trt_class), alpha = 0.4, linejoin = "round", show.legend = F) +
   geom_segment(aes(x=0, xend=V1, y=0, yend=V2), data=spscorW_top10, arrow=arrow(length = unit(0.1, "cm"), type = "closed"))+
   geom_point(size = 2, aes(colour = trt_class))+ 
   ggrepel::geom_text_repel(
@@ -771,6 +774,18 @@ wetbeta_chrono<-ggplot(metadata_wet2, aes(axis01, axis02)) +
     values = pcoa_cols2,
     breaks = names(class_labels),
     labels = class_labels) + 
+  scale_linetype_manual(
+    values = c(
+      "control_LIA" = "dashed",
+      "latrine_LIA" = "blank",
+      "control_LIA-1931" = "dashed",
+      "latrine_LIA-1931" = "blank",
+      "control_1931-1962" = "dashed",
+      "latrine_1931-1962" = "blank",
+      "control_1984-2024" = "dashed",
+      "latrine_1984-2024" = "blank"
+    )
+  ) +
   xlab(paste0("PCoA 1 (", var_exp[1], "%)")) +
   ylab(paste0("PCoA 2 (", var_exp[2], "%)")) + 
   labs(tag = '(a)', color = NULL, title = "a) 16S Beta Diversity") +

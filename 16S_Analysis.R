@@ -1910,8 +1910,78 @@ chronoDRGM_top10_blast_16s <- simper_chronoDRGM_top10 %>%
 # 7. Export
 write.csv(
   chronoDRGM_top10_blast_16s,
-  "chronoW_top10_blast_16s_TOP10_OVERALL.csv"
+  "chronoDRGM_top10_blast_16s_TOP10_OVERALL.csv"
 )
+
+
+## for RGM dry lats vs refs overall because permanova chronosequence not significant 
+asvs_dry <- as.data.frame(otu_table(filt_dryRGM2)) # ASVs
+tASV_dry <- data.frame(t(asvs_dry), check.names = F)
+
+simper_treatment_dry <- simper(tASV_dry, metaDryRGM2$treatment)
+
+names(simper_treatment_dry)
+
+# Extract SIMPER results
+simper.results <- as.data.frame(simper_treatment_dry[[1]]) %>%
+  tibble::rownames_to_column("Species") %>%
+  mutate(
+    Comparison = names(simper_treatment_dry)[1],
+    Position = row_number()
+  )
+
+# Filter for significant ASVs
+sig_asvs_dry <- simper.results %>%
+  filter(p <= 0.05)
+
+# Get taxonomy
+taxadry <- as.data.frame(tax_table(filt_dryRGM2)) %>%
+  tibble::rownames_to_column("ASV")
+
+simper_taxa_dry_sig <- sig_asvs_dry %>%
+  dplyr::select(-species) %>%
+  left_join(taxadry, by = c("Species" = "ASV")) %>%
+  dplyr::rename(ASV = Species)
+
+# Grab top 10 significant ASVs by average contribution
+simper_dry_top10 <- simper_taxa_dry_sig %>%
+  arrange(desc(average)) %>%
+  slice_head(n = 10)
+
+saveRDS(simper_dry_top10, file = "16s_simper_treatment_dry_top10.rds")
+# Read representative sequences
+rep_seqs <- read_qza("Jan25_rep-seqs.qza")$data
+
+seq_df <- data.frame(
+  SequenceID = names(rep_seqs),
+  Sequence = as.character(rep_seqs),
+  stringsAsFactors = FALSE
+)
+
+# Map dry ASV labels to original hash IDs
+asv_mapping <- data.frame(
+  ASV = taxa_names(filt_dryRGM2),
+  SequenceID = taxa_names(filt_rare_phy_16s),
+  stringsAsFactors = FALSE
+)
+
+# Extract taxonomy
+tax_df <- as.data.frame(tax_table(filt_dryRGM2)) %>%
+  tibble::rownames_to_column("ASV")
+
+# Join SIMPER results, taxonomy, and sequences
+simper_dry_top10_blast_16s <- simper_dry_top10 %>%
+  dplyr::left_join(tax_df, by = "ASV") %>%
+  dplyr::left_join(asv_mapping, by = "ASV") %>%
+  dplyr::left_join(seq_df, by = "SequenceID")
+
+# Export
+write.csv(
+  simper_dry_top10_blast_16s,
+  "treatmentoverall_dry_top10_blast_16s.csv",
+  row.names = FALSE
+)
+
 
 
 #subset by treatment
@@ -1979,6 +2049,13 @@ tASV_wet_cont <- data.frame(t(asvs_wet_cont), check.names = F)
 
 simper_chrono_wet_cont<- simper(tASV_wet_cont, metadata_wet2_cont$class)
 names(simper_chrono_wet_cont)
+
+# Average weighted UniFrac dissimilarity between reference groups
+avg_dissimilarity_wet_cont <- sapply(simper_chrono_wet_cont, function(x) {
+  sum(x$average)
+})
+
+avg_dissimilarity_wet_cont
 
 #see only significant species
 comparisons <- c("1931-1962_LIA-1931", "1931-1962_1984-2024", "1931-1962_LIA", "LIA-1931_1984-2024", "LIA-1931_LIA", "1984-2024_LIA")
