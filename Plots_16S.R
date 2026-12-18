@@ -491,14 +491,14 @@ ggplot(metadata_wet, aes(class, Observed)) +
 #or grouped by class 
 
 #sample size label
-n_latrines <- metadata_wet2 %>%
+n_latrines <- metadata_wet %>%
   filter(treatment == "latrine") %>%
   group_by(class) %>%
   summarise(n = n_distinct(latrine), .groups = "drop") %>%
   mutate(class_label = paste0(class, "\n(n = ", n, ")"))
 
 
-wetrich_chrono_plot <- ggplot(metadata_wet2, aes(treatment, Observed)) +
+wetrich_chrono_plot <- ggplot(metadata_wet, aes(treatment, Observed)) +
   geom_boxplot(aes(fill=treatment)) + #adds boxplot
   geom_point(size = 3, aes(color=elevation), alpha = .7) + #adds the individual points
   labs(x = NULL, y = NULL, tag = "(c)") +
@@ -537,6 +537,41 @@ wetrich_chrono_plot
 wetrichel + wetrich_chrono_plot
 
 #export 1800 x 800 or 1800 x 600
+
+# for sicb
+ggplot(metadata_wet, aes(treatment, Observed)) +
+  geom_boxplot(aes(fill=treatment)) + #adds boxplot
+  geom_point(size = 3, aes(color=elevation), alpha = .7) + #adds the individual points
+  labs(x = NULL, y = NULL) +
+  scale_fill_manual(values=c("#4DD7CE","#9C6EB0"), guide='none')+ #colors the two different treatments
+  scale_color_gradient(low='lightgray', high='black')+ #colors elevation so low values are lighter
+  scale_x_discrete(labels = c(
+    control = "Reference",
+    latrine = "Latrine")) +
+  labs(color = "Elevation") + 
+  ggtitle("Prokaryote ASV richness") + 
+  geom_text(
+    data = n_latrines,
+    aes(x = 1.5, y = Inf, label = paste0("n = ", n)),
+    inherit.aes = FALSE,
+    vjust = 2,
+    size = 5,  fontface = "bold"
+  ) + 
+  theme_bw() +
+  theme(strip.text = element_text(face = "bold", size = 16), 
+        legend.title = element_text(size = 14, face = "bold"), 
+        legend.text = element_text(size = 12, face = "bold"), 
+        plot.title = element_text(size = 16, hjust = 0.5),
+        axis.title.y = element_text(face="bold", size = 18), 
+        axis.text.x = element_text(size = 16),
+        axis.text.y = element_text(size = 16),
+        axis.title.x = element_text(size = 18, face = "bold", color = "black"),
+        plot.margin = unit(c(0.1,0.1,0,0.1),"cm"))+
+  facet_wrap(~class, nrow = 1) + 
+  theme(plot.title = element_text(size = 18, hjust = 0.5, face = "bold"), 
+        plot.tag = element_text(face = "bold", size = 18),
+        plot.tag.position = c(0.02, 0.99)) 
+
 
 
 # only recent class for graphical abstract: 
